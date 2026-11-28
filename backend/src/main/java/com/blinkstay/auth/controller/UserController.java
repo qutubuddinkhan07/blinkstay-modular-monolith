@@ -173,8 +173,11 @@ public class UserController {
     @DeleteMapping("/me")
     public ResponseEntity<ApiResponse<String>> deleteMyAccount(@AuthenticationPrincipal UserDetails ud,
                                                                HttpServletRequest req, HttpServletResponse res) {
-        userService.deleteUserById(UUID.fromString(ud.getUsername())); // soft delete
-        authService.logoutService(req, res); // inject AuthService
+        UUID userId = UUID.fromString(ud.getUsername());
+        userService.deleteUserById(userId); // soft delete
+        authService.revokeAllSessions(userId); // every device, not just this one
+        authService.logoutService(req, res);
+
         return ResponseEntity
                 .ok(ApiResponse.<String>builder().success(true).message("Account deleted").data(null).build());
     }

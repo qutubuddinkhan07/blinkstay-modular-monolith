@@ -15,6 +15,7 @@ const SESSION_CODES = [
 const SKIP_401_URLS = [
   "/v1/auth/login",
   "/v1/auth/register",
+  "/v1/auth/refresh", // a failed refresh must not trigger another refresh
   "/v2/user/register-init",
   "/v2/user/verify-otp",
   "/v3/listings/all",
@@ -22,6 +23,7 @@ const SKIP_401_URLS = [
 ];
 
 const CSRF_URL = "/v1/auth/csrf";
+const REFRESH_URL = "/v1/auth/refresh";
 
 // AuthContext registers this on mount, so the interceptor can reach React state
 let authFailureHandler = null;
@@ -38,6 +40,18 @@ const refreshCsrf = () => {
     });
   }
   return csrfRefresh;
+};
+
+// One session refresh at a time: if 5 requests get 401 together, all wait for the same call.
+// Two parallel refreshes with the same token would look like token theft to the server.
+let sessionRefresh = null;
+const refreshSession = () => {
+  if (!sessionRefresh) {
+    sessionRefresh = axiosInstance.post(REFRESH_URL).finally(() => {
+      sessionRefresh = null;
+    });
+  }
+  return sessionRefresh;
 };
 
 const urlMatches = (url = "", list) => list.some((u) => url.startsWith(u));
@@ -63,10 +77,7 @@ axiosInstance.interceptors.request.use(
 );
 
 axiosInstance.interceptors.response.use(
-  (response) => {
-    // console.log("RESPONSE INTERCEPTOR:", response.status, response.config.url);
-    return response;
-  },
+  (response) => response,
   async (err) => {
     const { response, config } = err;
 
@@ -81,10 +92,10 @@ axiosInstance.interceptors.response.use(
       status === 403 &&
       code === "CSRF_INVALID" &&
       config &&
-      !config._csrfRetried && // <-- Fixed: match 'Retried'
+      !config._csrfRetried &&
       !config.url?.startsWith(CSRF_URL)
     ) {
-      config._csrfRetried = true; // <-- Fixed: match 'Retried'
+      config._csrfRetried = true;
       try {
         await refreshCsrf();
         return axiosInstance(config); // request interceptor re-attaches the new token
@@ -97,7 +108,29 @@ axiosInstance.interceptors.response.use(
     if (status === 401 && !urlMatches(config?.url, SKIP_401_URLS)) {
       if (code === "ACCOUNT_BLOCKED") {
         authFailureHandler?.({ type: "blocked", message });
-      } else if (!code || SESSION_CODES.includes(code)) {
+        return Promise.reject(err);
+      }
+
+      // Access token expired (15 min) or missing: use the refresh cookie, then retry once
+      if (config && !config._authRetried) {
+        config._authRetried = true;
+        try {
+          await refreshSession();
+          return axiosInstance(config); // browser now holds the new cookies
+        } catch (refreshErr) {
+          const refreshData = refreshErr.response?.data;
+          if (refreshData?.code === "ACCOUNT_BLOCKED") {
+            authFailureHandler?.({
+              type: "blocked",
+              message: refreshData.message,
+            });
+            return Promise.reject(err);
+          }
+          // refresh failed (no cookie, expired, reused...): fail through to "session gone"
+        }
+      }
+
+      if (!code || SESSION_CODES.includes(code)) {
         authFailureHandler?.({ type: "expired", message });
       }
     }
