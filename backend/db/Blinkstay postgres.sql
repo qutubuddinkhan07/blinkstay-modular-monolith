@@ -147,6 +147,11 @@ select * from users limit 50;
 select * from user_roles limit 50;
 select * from blocked_token limit 50;
 
+-- The refresh-session table
+select left(token_hash, 12) as hash, family_id, created_at, expires_at, revoked_at,
+       replaced_by is not null as rotated, left(user_agent, 20) as agent
+from refresh_session order by created_at desc limit 10;
+
 -- Users with readable ids (no BIN_TO_UUID needed, ids are already uuid)
 select id, username,email, deleted_at, is_active
 from users order by updated_at desc;

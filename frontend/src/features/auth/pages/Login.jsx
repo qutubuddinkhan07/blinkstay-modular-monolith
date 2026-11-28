@@ -26,6 +26,7 @@ const Login = () => {
   const [formData, setFormData] = useState({
     email: "",
     password: "",
+    rememberMe: false, // never saved: starts unticked every time
   });
   const [errors, setErrors] = useState({});
   const [showPassword, setShowPassword] = useState(false);
@@ -47,10 +48,10 @@ const Login = () => {
   };
 
   const handleChange = (e) => {
-    const { name, value } = e.target;
+    const { name, value, type, checked } = e.target;
     setFormData((prev) => ({
       ...prev,
-      [name]: value,
+      [name]: type === "checkbox" ? checked : value,
     }));
     if (errors[name]) {
       setErrors((prev) => ({
@@ -60,9 +61,14 @@ const Login = () => {
     }
   };
 
-  // Fills the form only; the visitor still presses Log in
+  // Fills the form only; the visitor still presses Log in.
+  // Remember me stays off: the demo is often used on shared machines.
   const fillDemo = () => {
-    setFormData({ email: DEMO.email, password: DEMO.password });
+    setFormData({
+      email: DEMO.email,
+      password: DEMO.password,
+      rememberMe: false,
+    });
     setErrors({});
     setBlockedMessage(null);
     submitRef.current?.focus(); // Enter now logs in
@@ -79,7 +85,11 @@ const Login = () => {
       setIsLoading(true);
       setErrors({});
       try {
-        const result = await loginUser(formData.email, formData.password);
+        const result = await loginUser(
+          formData.email,
+          formData.password,
+          formData.rememberMe,
+        );
 
         if (result.success) {
           navigate(from, { replace: true }); //Navigate after login complete
@@ -210,6 +220,30 @@ const Login = () => {
             {errors.password && (
               <p className="text-xs mt-1.5 text-danger">{errors.password}</p>
             )}
+          </div>
+
+          {/* Keep me logged in */}
+          <div>
+            <div className="flex items-center gap-2.5">
+              <input
+                id="rememberMe"
+                type="checkbox"
+                name="rememberMe"
+                checked={formData.rememberMe}
+                onChange={handleChange}
+                aria-describedby="rememberMe-hint"
+                className="h-4 w-4 shrink-0 cursor-pointer rounded border-border bg-input accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              />
+              <label
+                htmlFor="rememberMe"
+                className="cursor-pointer select-none text-sm font-medium text-text"
+              >
+                Keep me logged in
+              </label>
+            </div>
+            <p id="rememberMe-hint" className="mt-1 pl-6.5 text-xs text-subtext">
+              Don't tick this on a shared or public computer.
+            </p>
           </div>
 
           {errors.api && (

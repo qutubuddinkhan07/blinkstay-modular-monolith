@@ -149,10 +149,11 @@ export const AuthProvider = ({ children }) => {
     };
   }, []);
 
-  const loginUser = async (email, password) => {
+  // rememberMe: false by default; the server decides how long the session lasts
+  const loginUser = async (email, password, rememberMe = false) => {
     let response;
     try {
-      response = await authService.login(email, password);
+      response = await authService.login(email, password, Boolean(rememberMe));
     } catch (error) {
       console.error("Login request failed", error);
       return { success: false, error };
