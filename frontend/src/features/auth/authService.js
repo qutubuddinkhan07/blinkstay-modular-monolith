@@ -21,8 +21,13 @@ export const verifyOtp = (email, otp) => {
   return axiosInstance.post(`${USER_URL}/verify-otp`, { email, otp });
 };
 
-export const login = (username, password) => {
-  return axiosInstance.post(`${AUTH_URL}/login`, { username, password });
+// rememberMe: true asks the server for a longer-lived session
+export const login = (username, password, rememberMe = false) => {
+  return axiosInstance.post(`${AUTH_URL}/login`, {
+    username,
+    password,
+    rememberMe: Boolean(rememberMe),
+  });
 };
 
 export const logout = () => {
