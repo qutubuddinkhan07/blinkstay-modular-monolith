@@ -39,6 +39,7 @@ public class SpringSecurityConfiguration {
                 // CSRF PROTECTION
                 .csrf(csrf -> csrf
                         .ignoringRequestMatchers("/api/v1/auth/login", "/api/v1/auth/logout", "/api/v1/auth/csrf",
+                                "/api/v1/auth/refresh",
                                 "/api/v1/auth/forgot-password", "/api/v1/auth/reset-password",
                                 "/api/v2/user/register-init", "/api/v2/user/verify-otp", "/api/v5/payments/webhook/**")
                         .spa())
@@ -54,7 +55,7 @@ public class SpringSecurityConfiguration {
                         // Preflight requests
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 
-                        .requestMatchers("/api/v1/auth/login", "/api/v1/auth/csrf", "/api/v1/auth/forgot-password",
+                        .requestMatchers("/api/v1/auth/login", "/api/v1/auth/csrf", "/api/v1/auth/refresh", "/api/v1/auth/forgot-password",
                                 "/api/v1/auth/reset-password", "/api/v2/user/register-init", "/api/v2/user/verify-otp",
                                 "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**")
                         .permitAll()

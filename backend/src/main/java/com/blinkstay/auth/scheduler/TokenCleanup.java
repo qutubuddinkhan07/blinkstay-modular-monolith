@@ -1,26 +1,28 @@
 package com.blinkstay.auth.scheduler;
 
-import java.time.LocalDateTime;
-
-import org.springframework.beans.factory.annotation.Autowired;
+import com.blinkstay.auth.repository.BlockedTokenRepositry;
+import com.blinkstay.auth.service.RefreshSessionService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-import com.blinkstay.auth.repository.BlockedTokenRepositry;
-import jakarta.transaction.Transactional;
-import lombok.extern.slf4j.Slf4j;
+import java.time.LocalDateTime;
 
 @Component
 @Slf4j
+@RequiredArgsConstructor
 public class TokenCleanup {
-	@Autowired
-	private BlockedTokenRepositry blockedTokenRepo;
 
-	@Transactional
-	// @Scheduled(fixedRate = 24 * 60 * 60 * 1000)
-	@Scheduled(cron = "0 0 0 * * *")
-	public void cleanExpiredTokens() {
-		blockedTokenRepo.deleteByExpiresAtBefore(LocalDateTime.now());
-		log.info("Expired tokens deleted");
-	}
+    private final BlockedTokenRepositry blockedTokenRepo;
+    private final RefreshSessionService refreshSessions;
+
+    // Revoked refresh rows are kept until they expire: reuse detection needs them
+    // @Scheduled(fixedRate = 24 * 60 * 60 * 1000)
+    @Scheduled(cron = "0 0 0 * * *")
+    public void cleanExpiredTokens() {
+        blockedTokenRepo.deleteByExpiresAtBefore(LocalDateTime.now());
+        int purged = refreshSessions.purgeExpired();
+        log.info("Expired tokens deleted; {} expired refresh sessions purged", purged);
+    }
 }
