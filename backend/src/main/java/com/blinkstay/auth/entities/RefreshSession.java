@@ -56,4 +56,10 @@ public class RefreshSession {
 
     @Column(name = "replaced_by")
     private UUID replacedBy;
+
+    /**
+     * "Keep me logged in" choosen at login; copied to every rotated successor. Null on rows from before BLINK-43 = false.
+     */
+    @Column(name = "remember_me")
+    private Boolean rememberMe;
 }

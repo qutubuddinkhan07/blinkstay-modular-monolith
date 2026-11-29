@@ -8,7 +8,8 @@ import org.springframework.security.core.userdetails.UserDetails;
 import java.util.UUID;
 
 public interface AuthService {
-    void authUsernameAndPasswordService(String username, String password, HttpServletResponse response);
+    void authUsernameAndPasswordService(String username, String password, boolean rememberMe,
+                                        HttpServletResponse response);
 
     String logoutService(HttpServletRequest request, HttpServletResponse response);
 

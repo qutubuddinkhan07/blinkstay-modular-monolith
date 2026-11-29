@@ -30,7 +30,10 @@ import static org.mockito.Mockito.*;
 class RefreshSessionServiceImplTest {
 
     private static final Instant NOW = Instant.parse("2026-11-27T10:00:00Z");
-    private static final Duration TTL = Duration.ofDays(14);
+
+    private static final Duration SHORT = Duration.ofHours(12); // "Keep me logged in" not ticked
+    private static final Duration LONG = Duration.ofDays(30);   // ticked
+
     private static final Duration GRACE = Duration.ofSeconds(30);
 
     private final UUID userId = UUID.randomUUID();
@@ -45,7 +48,7 @@ class RefreshSessionServiceImplTest {
 
     @BeforeEach
     void setUp() {
-        service = new RefreshSessionServiceImpl(repo, users, TTL, GRACE, Clock.fixed(NOW, ZoneOffset.UTC));
+        service = new RefreshSessionServiceImpl(repo, users, SHORT, LONG, GRACE, Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
     // ---------- helpers ----------
@@ -86,7 +89,7 @@ class RefreshSessionServiceImplTest {
     void start_storesOnlyTheHash_inANewFamily() {
         saveAssignsId();
 
-        String raw = service.start(userId, "Firefox");
+        String raw = service.start(userId, "Firefox", false);
 
         RefreshSession row = savedRow();
         assertThat(raw).hasSizeGreaterThanOrEqualTo(43); // 32 random bytes, base64url
@@ -94,14 +97,15 @@ class RefreshSessionServiceImplTest {
         assertThat(row.getUserId()).isEqualTo(userId);
         assertThat(row.getFamilyId()).isNotNull();
         assertThat(row.getUserAgent()).isEqualTo("Firefox");
-        assertThat(row.getExpiresAt()).isEqualTo(NOW.plus(TTL));
+        assertThat(row.getExpiresAt()).isEqualTo(NOW.plus(SHORT));
+        assertThat(row.getRememberMe()).isFalse();
         assertThat(row.getRevokedAt()).isNull();
     }
 
     @Test
     void start_twice_givesDifferentTokens() {
         saveAssignsId();
-        assertThat(service.start(userId, null)).isNotEqualTo(service.start(userId, null));
+        assertThat(service.start(userId, null, false)).isNotEqualTo(service.start(userId, null, false));
     }
 
     // ---------- rotate (refresh) ----------
@@ -122,7 +126,8 @@ class RefreshSessionServiceImplTest {
         RefreshSession next = savedRow();
         assertThat(next.getFamilyId()).isEqualTo(familyId);
         assertThat(next.getTokenHash()).isEqualTo(RefreshSessionServiceImpl.hash(r.newToken()));
-        assertThat(next.getExpiresAt()).isEqualTo(NOW.plus(TTL));
+        assertThat(next.getExpiresAt()).isEqualTo(NOW.plus(SHORT));
+        assertThat(r.rememberMe()).isFalse();
         assertThat(old.getRevokedAt()).isEqualTo(NOW);
         assertThat(old.getReplacedBy()).isEqualTo(next.getId());
         verify(repo, never()).revokeAllForUser(any(), any());
@@ -220,5 +225,60 @@ class RefreshSessionServiceImplTest {
     void revoke_withoutACookie_doesNothing() {
         service.revoke(null);
         verifyNoInteractions(repo);
+    }
+
+    // ---------- remember me (BLINK-43) ----------
+
+    @Test
+    void start_ticked_lasts30Days_andIsRemembered() {
+        saveAssignsId();
+
+        service.start(userId, "Firefox", true);
+
+        RefreshSession row = savedRow();
+        assertThat(row.getRememberMe()).isTrue();
+        assertThat(row.getExpiresAt()).isEqualTo(NOW.plus(LONG));
+    }
+
+    @Test
+    void rotate_tickedSession_staysLong_onEveryRefresh() {
+        RefreshSession old = stored("t");
+        old.setRememberMe(true);
+        user(true, null);
+        saveAssignsId();
+
+        Rotation r = service.rotate("t");
+        assertThat(r.rememberMe()).isTrue();
+        RefreshSession next = savedRow();
+        assertThat(next.getRememberMe()).isTrue();
+        assertThat(next.getExpiresAt()).isEqualTo(NOW.plus(LONG));
+    }
+
+    @Test
+    void rotate_untickedSession_neverBecomesLong() {
+        RefreshSession old = stored("t");
+        old.setRememberMe(false);
+        user(true, null);
+        saveAssignsId();
+
+        Rotation r = service.rotate("t");
+
+        assertThat(r.rememberMe()).isFalse();
+        RefreshSession next = savedRow();
+        assertThat(next.getRememberMe()).isFalse();
+        assertThat(next.getExpiresAt()).isEqualTo(NOW.plus(SHORT));
+    }
+
+    @Test
+    void rotate_rowFromBeforeRememberMe_isTreatedAsUnticked() {
+        stored("t");    // remember_me is null, like rows created by BLINK-15
+        user(true, null);
+        saveAssignsId();
+
+        service.rotate("t");
+
+        RefreshSession next = savedRow();
+        assertThat(next.getRememberMe()).isFalse();
+        assertThat(next.getExpiresAt()).isEqualTo(NOW.plus(SHORT));
     }
 }

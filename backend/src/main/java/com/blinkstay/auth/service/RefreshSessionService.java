@@ -10,10 +10,10 @@ public interface RefreshSessionService {
     /**
      * Login: opens a new family and returns the raw token for the cookie.
      */
-    String start(UUID userId, String userAgent);
+    String start(UUID userId, String userAgent, boolean rememberMe);
 
     /**
-     * Refresh: checks the token and, if valid, replaces it with a new one.
+     * Refresh: checks the token and, if valid, replaces it with a new one (same rememberMe choice).
      */
     Rotation rotate(String rawToken);
 
@@ -29,9 +29,9 @@ public interface RefreshSessionService {
 
     int purgeExpired();
 
-    record Rotation(RefreshOutcome outcome, UUID userId, List<String> roles, String newToken) {
+    record Rotation(RefreshOutcome outcome, UUID userId, List<String> roles, String newToken, boolean rememberMe) {
         public static Rotation failed(RefreshOutcome outcome, UUID userId) {
-            return new Rotation(outcome, userId, List.of(), null);
+            return new Rotation(outcome, userId, List.of(), null, false);
         }
     }
 }

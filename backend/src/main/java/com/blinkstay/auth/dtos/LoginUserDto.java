@@ -10,6 +10,10 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @Builder
 public class LoginUserDto {
-	private String username;
-	private String password;
+    private String username;
+    private String password;
+    /**
+     * "Keep me logged in". Missing (null) means not ticked.
+     */
+    private Boolean rememberMe;
 }
