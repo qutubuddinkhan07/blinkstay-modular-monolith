@@ -28,7 +28,8 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<ApiResponse<String>> authenticateUsernamePasswordController(@RequestBody LoginUserDto dto,
                                                                                       HttpServletResponse response) {
-        authService.authUsernameAndPasswordService(dto.getUsername(), dto.getPassword(), response);
+        authService.authUsernameAndPasswordService(dto.getUsername(), dto.getPassword(), Boolean.TRUE.equals(dto.getRememberMe()),
+                response);
 
         ApiResponse<String> apiResponse = ApiResponse.<String>builder().success(true).message("Login Successful!")
                 .data(null).build();

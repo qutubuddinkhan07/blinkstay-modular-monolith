@@ -45,11 +45,15 @@ import java.util.UUID;
 @RequiredArgsConstructor
 @Slf4j
 public class AuthServiceImpl implements AuthService {
-
     /**
      * Refresh cookie goes only to the auth endpoints (refresh, logout, logout-all).
      */
-    static final String REFRESH_COOKIE_PATH = "/api/v1/auth"; // BLINK-15
+    static final String REFRESH_COOKIE_PATH = "/api/v1/auth";
+
+    /**
+     * ResponseCookie: a negative max age = no Max-Age attribute = the browser drops it on close.
+     */
+    private static final Duration SESSION_COOKIE = Duration.ofSeconds(-1); // BLINK-43
 
     @Value("${app.cookie.name}")
     private String authCookieName;
@@ -63,11 +67,11 @@ public class AuthServiceImpl implements AuthService {
     @Value("${app.cookie.same-site}")
     private String cookieSameSite;
 
-    @Value("${app.refresh.cookie-name:BLINKSTAY_REFRESH}")   // BLINK-15
+    @Value("${app.refresh.cookie-name:BLINKSTAY_REFRESH}")
     private String refreshCookieName;
 
-    @Value("${app.refresh.ttl:p14D}")   //  BLINK-15
-    private Duration refreshTtl;
+    @Value("${app.refresh.ttl-remember:P30D}") // BLINK-43: only "Keep me logged in" cookies get a Max-Age
+    private Duration rememberTtl;
 
     private final AuthenticationManager authManager;
 
@@ -75,7 +79,7 @@ public class AuthServiceImpl implements AuthService {
 
     private final BlockedTokenService blockedTokenService;
 
-    private final RefreshSessionService refreshSessions; // BLINK-15
+    private final RefreshSessionService refreshSessions;
 
     private final UserRepository userRepository;
 
@@ -84,7 +88,8 @@ public class AuthServiceImpl implements AuthService {
     private static final DateTimeFormatter RESTORE_DAY = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH);
 
     @Override
-    public void authUsernameAndPasswordService(String username, String password, HttpServletResponse response) {
+    public void authUsernameAndPasswordService(String username, String password, boolean rememberMe,
+                                               HttpServletResponse response) {
         // emails are stored lowercase, so "Naruto@Gmail.com" must still log in
         String email = username == null ? "" : username.trim().toLowerCase();
 
@@ -99,10 +104,11 @@ public class AuthServiceImpl implements AuthService {
             List<String> roles = authentication.getAuthorities().stream().map(GrantedAuthority::getAuthority)
                     .filter(auth -> !auth.startsWith("FACTOR_")).toList();
 
-            log.info("Login successful for userId {} with roles {}", userIdStr, roles);
+            log.info("Login successful for userId {} with roles {} (remember me: {})", userIdStr, roles, rememberMe);
 
-            writeAuthCookie(jwtUtil.generateToken(userIdStr, roles), response);
-            writeRefreshCookie(refreshSessions.start(UUID.fromString(userIdStr), currentUserAgent()), response); // BLINK-15
+            writeAuthCookie(jwtUtil.generateToken(userIdStr, roles), rememberMe, response); // BLINK-43
+            writeRefreshCookie(refreshSessions.start(UUID.fromString(userIdStr), currentUserAgent(), rememberMe),
+                    rememberMe, response); // BLINK-43
         } catch (DisabledException e) {
             // Spring checks "disabled" BEFORE the password, so only someone who knows the
             // password learns why the account cannot log in
@@ -123,11 +129,10 @@ public class AuthServiceImpl implements AuthService {
     private String deletedAccountMessage(LocalDateTime deletedAt) {
         LocalDateTime lastDay = deletedAt.plusDays(DeletedAccountPurgeJob.RETENTION_DAYS);
         if (LocalDateTime.now().isBefore(lastDay)) {
-            return "This account was deleted. Contact support before " + RESTORE_DAY.format(lastDay) + " to restore " +
-                    "it with all your details intact.";
+            return "This account was deleted. Contact support before " + RESTORE_DAY.format(lastDay)
+                    + " to restore it with all your details intact.";
         }
-
-        return "This account was deleted. Contact support if you want is restored";
+        return "This account was deleted. Contact support if you want it restored.";
     }
 
     @Override
@@ -141,8 +146,10 @@ public class AuthServiceImpl implements AuthService {
         Rotation rotation = refreshSessions.rotate(raw);
         switch (rotation.outcome()) {
             case REFRESHED -> {
-                writeAuthCookie(jwtUtil.generateToken(rotation.userId().toString(), rotation.roles()), response);
-                writeRefreshCookie(rotation.newToken(), response);
+                // BLINK-43: the new cookies keep the choice made at login
+                writeAuthCookie(jwtUtil.generateToken(rotation.userId().toString(), rotation.roles()),
+                        rotation.rememberMe(), response);
+                writeRefreshCookie(rotation.newToken(), rotation.rememberMe(), response);
             }
             case ALREADY_ROTATED -> {
                 // the other tab's response already set the new cookies: change nothing
@@ -157,7 +164,7 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public String logoutService(HttpServletRequest request, HttpServletResponse response) {
-        // BLINK-15: end this device's refresh session first, whatever state the access token is in
+        // end this device's refresh session first, whatever state the access token is in
         refreshSessions.revoke(readCookie(request, refreshCookieName));
         clearRefreshCookie(response);
 
@@ -183,8 +190,8 @@ public class AuthServiceImpl implements AuthService {
         }
 
         // the access token still has up to 15 minutes: block it so it dies now
-        BlockedToken token =
-                BlockedToken.builder().token(jwt).blockedAt(LocalDateTime.now()).expiresAt(expireAt).build();
+        BlockedToken token = BlockedToken.builder().token(jwt).blockedAt(LocalDateTime.now()).expiresAt(expireAt)
+                .build();
         blockedTokenService.blockToken(jwt, token);
 
         clearAuthCookie(response);
@@ -197,7 +204,6 @@ public class AuthServiceImpl implements AuthService {
         logoutService(request, response);
     }
 
-    // BLINK-15
     @Override
     public void revokeAllSessions(UUID userId) {
         refreshSessions.revokeAll(userId);
@@ -206,12 +212,14 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public void reissueSession(UserDetails userDetails, HttpServletResponse response) {
         UUID userId = UUID.fromString(userDetails.getUsername());
-        refreshSessions.revokeAll(userId); // BLINK-15: other devices lose their refresh tokens
+        refreshSessions.revokeAll(userId); // other devices lose their refresh tokens
 
-        List<String> roles =
-                userDetails.getAuthorities().stream().map(GrantedAuthority::getAuthority).filter(auth -> !auth.startsWith("FACTOR_")).toList();
-        writeAuthCookie(jwtUtil.generateToken(userDetails.getUsername(), roles), response);
-        writeRefreshCookie(refreshSessions.start(userId, currentUserAgent()), response);
+        List<String> roles = userDetails.getAuthorities().stream().map(GrantedAuthority::getAuthority)
+                .filter(auth -> !auth.startsWith("FACTOR_")).toList();
+        // BLINK-43: the refresh cookie (path /api/v1/auth) is not sent to the password endpoint, so the
+        // device's earlier choice is unknown here; it restarts as "not ticked" (the safe default)
+        writeAuthCookie(jwtUtil.generateToken(userDetails.getUsername(), roles), false, response);
+        writeRefreshCookie(refreshSessions.start(userId, currentUserAgent(), false), false, response);
     }
 
     // ---------- cookies ----------
@@ -221,26 +229,26 @@ public class AuthServiceImpl implements AuthService {
         if (cookies == null) {
             return null;
         }
-
         for (Cookie cookie : cookies) {
             if (name.equals(cookie.getName())) {
                 return cookie.getValue();
             }
         }
-
         return null;
     }
 
-    private void writeAuthCookie(String jwt, HttpServletResponse response) {
-        addCookie(response, authCookieName, jwt, "/", Duration.ofSeconds(cookieMaxAge));
+    // BLINK-43: ticked = persistent cookie, not ticked = session cookie
+    private void writeAuthCookie(String jwt, boolean rememberMe, HttpServletResponse response) {
+        addCookie(response, authCookieName, jwt, "/", rememberMe ? Duration.ofSeconds(cookieMaxAge) : SESSION_COOKIE);
     }
 
     private void clearAuthCookie(HttpServletResponse response) {
         addCookie(response, authCookieName, "", "/", Duration.ZERO);
     }
 
-    private void writeRefreshCookie(String token, HttpServletResponse response) {
-        addCookie(response, refreshCookieName, token, REFRESH_COOKIE_PATH, refreshTtl);
+    // BLINK-43: ticked = 30-day cookie, not ticked = session cookie (the server's 12 h is the real limit)
+    private void writeRefreshCookie(String token, boolean rememberMe, HttpServletResponse response) {
+        addCookie(response, refreshCookieName, token, REFRESH_COOKIE_PATH, rememberMe ? rememberTtl : SESSION_COOKIE);
     }
 
     private void clearRefreshCookie(HttpServletResponse response) {
@@ -248,13 +256,8 @@ public class AuthServiceImpl implements AuthService {
     }
 
     private void addCookie(HttpServletResponse response, String name, String value, String path, Duration maxAge) {
-        ResponseCookie cookie = ResponseCookie.from(name, value)
-                .httpOnly(true)
-                .secure(cookieSecure)
-                .sameSite(cookieSameSite)
-                .path(path)
-                .maxAge(maxAge).build();
-
+        ResponseCookie cookie = ResponseCookie.from(name, value).httpOnly(true).secure(cookieSecure)
+                .sameSite(cookieSameSite).path(path).maxAge(maxAge).build();
         response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
     }
 
@@ -265,7 +268,6 @@ public class AuthServiceImpl implements AuthService {
         if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attrs) {
             return attrs.getRequest().getHeader(HttpHeaders.USER_AGENT);
         }
-
         return null;
     }
 }

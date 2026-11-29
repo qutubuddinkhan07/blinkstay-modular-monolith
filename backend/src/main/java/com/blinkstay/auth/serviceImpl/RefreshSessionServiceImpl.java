@@ -39,36 +39,40 @@ public class RefreshSessionServiceImpl implements RefreshSessionService {
 
     private final RefreshSessionRepository repo;
     private final CustomUserDetailsDaoService users;
-    private final Duration ttl;
+    private final Duration shortTtl;    // not ticked: idle limit
+    private final Duration rememberTtl; // ticked: idle limit
     private final Duration reuseGrace;
     private final Clock clock;
 
     @Autowired
     public RefreshSessionServiceImpl(RefreshSessionRepository repo, CustomUserDetailsDaoService users,
-                                     @Value("${app.refresh.ttl:P14D}") Duration ttl,
+                                     @Value("${app.refresh.ttl-short:P12H}") Duration shortTtl, @Value("${app.refresh" +
+                    ".ttl-remember:P30D}") Duration rememberTtl,
                                      @Value("${app.refresh.reuse-grace:PT30S}") Duration reuseGrace) {
-        this(repo, users, ttl, reuseGrace, Clock.systemUTC());
+        this(repo, users, shortTtl, rememberTtl, reuseGrace, Clock.systemUTC());
     }
 
     /**
      * Tests pass a fixed clock.
      */
-    RefreshSessionServiceImpl(RefreshSessionRepository repo, CustomUserDetailsDaoService users, Duration ttl,
+    RefreshSessionServiceImpl(RefreshSessionRepository repo, CustomUserDetailsDaoService users, Duration shortTtl,
+                              Duration rememberTtl,
                               Duration reuseGrace, Clock clock) {
         this.repo = repo;
         this.users = users;
-        this.ttl = ttl;
+        this.shortTtl = shortTtl;
+        this.rememberTtl = rememberTtl;
         this.reuseGrace = reuseGrace;
         this.clock = clock;
     }
 
     @Override
     @Transactional
-    public String start(UUID userId, String userAgent) {
+    public String start(UUID userId, String userAgent, boolean rememberMe) {
         Instant now = clock.instant();
         String raw = newRawToken();
         repo.save(RefreshSession.builder().userId(userId).familyId(UUID.randomUUID()).tokenHash(hash(raw))
-                .userAgent(trim(userAgent)).createdAt(now).lastUsedAt(now).expiresAt(now.plus(ttl)).build());
+                .userAgent(trim(userAgent)).rememberMe(rememberMe).createdAt(now).lastUsedAt(now).expiresAt(now.plus(ttlFor(rememberMe))).build());
         return raw;
     }
 
@@ -117,10 +121,11 @@ public class RefreshSessionServiceImpl implements RefreshSessionService {
             return Rotation.failed(PASSWORD_CHANGED, userId);
         }
 
+        boolean remember = Boolean.TRUE.equals(current.getRememberMe());    // null (old rows) = not ticked
         String raw = newRawToken();
         RefreshSession next = repo.save(RefreshSession.builder().userId(userId).familyId(current.getFamilyId())
-                .tokenHash(hash(raw)).userAgent(current.getUserAgent()).createdAt(now).lastUsedAt(now)
-                .expiresAt(now.plus(ttl)).build());
+                .tokenHash(hash(raw)).userAgent(current.getUserAgent()).rememberMe(remember).createdAt(now).lastUsedAt(now)
+                .expiresAt(now.plus(ttlFor(remember))).build());
 
         current.setRevokedAt(now);
         current.setLastUsedAt(now);
@@ -128,7 +133,11 @@ public class RefreshSessionServiceImpl implements RefreshSessionService {
 
         List<String> roles = user.getAuthorities().stream().map(GrantedAuthority::getAuthority)
                 .filter(role -> !role.startsWith("FACTOR_")).toList();
-        return new Rotation(REFRESHED, userId, roles, raw);
+        return new Rotation(REFRESHED, userId, roles, raw, remember);
+    }
+
+    private Duration ttlFor(boolean rememberMe) {
+        return rememberMe ? rememberTtl : shortTtl;
     }
 
     @Override

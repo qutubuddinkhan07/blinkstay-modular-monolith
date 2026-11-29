@@ -148,8 +148,8 @@ select * from user_roles limit 50;
 select * from blocked_token limit 50;
 
 -- The refresh-session table
-select left(token_hash, 12) as hash, family_id, created_at, expires_at, revoked_at,
-       replaced_by is not null as rotated, left(user_agent, 20) as agent
+select left(token_hash, 12) as hash, family_id, remember_me, created_at, expires_at, revoked_at,
+       replaced_by is not null as rotated
 from refresh_session order by created_at desc limit 10;
 
 -- Users with readable ids (no BIN_TO_UUID needed, ids are already uuid)
@@ -489,4 +489,4 @@ select
 from pg_stat_activity
 where datname = 'blinkstay' and state != 'idle';
 
-select pg_terminate_backend(14316);
+select pg_terminate_backend(11364);
