@@ -1,6 +1,8 @@
 # BlinkStay CI
 # Runs on every pull request into main, every push to main,
 # and by hand from the Actions tab ("Run workflow").
+# Each job runs only when its folder (or this file) changed.
+# Manual runs always run both jobs.
 name: CI
 
 on:
@@ -10,15 +12,54 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# Least privilege for the built-in token.
+# pull-requests: read lets the change detector list a PR's changed files.
+permissions:
+  contents: read
+  pull-requests: read
+
 # A new push to the same branch cancels the run that is still going
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  # ---------------- WHAT CHANGED? ----------------
+  # Not a required check. Its outputs decide which jobs below run.
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      backend: ${{ steps.filter.outputs.backend }}
+      frontend: ${{ steps.filter.outputs.frontend }}
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Find changed folders
+        id: filter
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            backend:
+              - 'backend/**'
+              - '.github/workflows/ci.yml'
+            frontend:
+              - 'frontend/**'
+              - '.github/workflows/ci.yml'
+
   # ---------------- BACKEND: compile + all tests ----------------
+  # Keep the name "Backend tests": the ruleset on main requires a check with this exact name.
+  # Skipped by "if" = counts as passed. Runs anyway if change detection failed (fail safe).
   backend:
     name: Backend tests
+    needs: changes
+    if: >-
+      ${{ always() && !cancelled() && (
+          needs.changes.result != 'success' ||
+          needs.changes.outputs.backend == 'true' ||
+          github.event_name == 'workflow_dispatch' ) }}
     runs-on: ubuntu-latest # has Docker, so Testcontainers can start Postgres
     timeout-minutes: 20
     defaults:
@@ -62,8 +103,15 @@ jobs:
           retention-days: 7
 
   # ---------------- FRONTEND: install + lint + build ----------------
+  # Keep the name "Frontend build": required by the ruleset on main.
   frontend:
     name: Frontend build
+    needs: changes
+    if: >-
+      ${{ always() && !cancelled() && (
+          needs.changes.result != 'success' ||
+          needs.changes.outputs.frontend == 'true' ||
+          github.event_name == 'workflow_dispatch' ) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
