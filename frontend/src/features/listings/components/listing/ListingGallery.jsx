@@ -1,4 +1,3 @@
-import React from "react";
 import ImageCarousel from "../../../../components/common/ImageCarousel";
 
 const ListingGallery = ({ images = [], title }) => {

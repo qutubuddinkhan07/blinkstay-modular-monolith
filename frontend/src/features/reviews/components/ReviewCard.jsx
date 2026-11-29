@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Stars } from "./Stars";
 
@@ -30,13 +30,11 @@ export const EditedTag = ({ at }) => (
 export const ExpandableText = ({ text, className = "" }) => {
   const id = useId();
   const ref = useRef(null);
-  const [expanded, setExpanded] = useState(false);
   const [overflows, setOverflows] = useState(false);
 
-  // a different text starts collapsed
-  useEffect(() => {
-    setExpanded(false);
-  }, [text]);
+  // "expanded" belongs to one text; a different text starts collapsed
+  const [toggle, setToggle] = useState({ text: null, on: false });
+  const expanded = toggle.text === text && toggle.on;
 
   // measure only while collapsed (expanded, everything is visible), before the browser paints
   useLayoutEffect(() => {
@@ -64,7 +62,7 @@ export const ExpandableText = ({ text, className = "" }) => {
       {overflows && (
         <button
           type="button"
-          onClick={() => setExpanded((v) => !v)}
+          onClick={() => setToggle({ text, on: !expanded })}
           aria-expanded={expanded}
           aria-controls={id}
           className={`mt-1 cursor-pointer rounded text-sm font-semibold text-primary hover:underline ${focusRing}`}

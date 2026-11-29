@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import Loading from "../../../components/common/Loading";
 import StatusBanner from "../../../components/common/StatusBanner";
@@ -30,8 +30,14 @@ const Listing = () => {
   const { user, isAdmin } = useAuth();
   const { id } = useParams();
 
-  // fresher numbers from the Reviews section (after an admin deletes a review)
-  const [reviewSummary, setReviewSummary] = useState(null);
+  // the fresher review numbers belong to one listing
+  const [summaryFor, setSummaryFor] = useState({ id: null, value: null });
+  const reviewSummary = summaryFor.id === id ? summaryFor.value : null;
+  // stable function: ListingReviews runs an effect when it changes
+  const handleSummary = useCallback(
+    (value) => setSummaryFor({ id, value }),
+    [id],
+  );
 
   // After a suspend, a pause or an edit anywhere, the tags refetch this by themselves
   const {
@@ -49,7 +55,6 @@ const Listing = () => {
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
-    setReviewSummary(null);
   }, [id]);
 
   if (isLoading || (isFetching && !listing)) {
@@ -128,7 +133,7 @@ const Listing = () => {
                 : {listing.location}
               </span>
             </h1>
-            
+
             <a
               href="#reviews"
               className={`mt-2 inline-block rounded ${focusRing}`}
@@ -199,7 +204,7 @@ const Listing = () => {
               <ListingReviews
                 listingId={listing.id}
                 canDelete={isAdmin}
-                onSummary={setReviewSummary}
+                onSummary={handleSummary}
                 className="mt-10"
               />
             )}

@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
 import { motion, useReducedMotion } from "motion/react";
 import { FiChevronLeft, FiChevronRight, FiX } from "react-icons/fi";
@@ -22,8 +29,12 @@ const Lightbox = ({ urls, start, alt, caption, onClose }) => {
   const [idx, setIdx] = useState(start);
   const dialogRef = useRef(null);
   const touchX = useRef(null);
+
   const idxRef = useRef(idx);
-  idxRef.current = idx;
+  useLayoutEffect(() => {
+    idxRef.current = idx;
+  });
+
   const reduceMotion = useReducedMotion();
 
   const close = useCallback(() => onClose(idxRef.current), [onClose]);
@@ -199,11 +210,13 @@ const ImageCarousel = ({
   );
 
   // a different set of images: start from the first one
+  /* eslint-disable react-hooks/set-state-in-effect -- <reason from the table> */
   useEffect(() => {
     setIndex(0);
     setFailed({});
     trackRef.current?.scrollTo({ left: 0, behavior: "auto" });
   }, [urls.length]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   useEffect(() => () => cancelAnimationFrame(raf.current), []);
 

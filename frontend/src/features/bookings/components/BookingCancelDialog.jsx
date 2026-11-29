@@ -33,7 +33,7 @@ export const CancellationNote = ({ booking: b, viewer }) => {
     b.refundAmount == null
       ? "No payment was taken."
       : Number(b.refundAmount) > 0
-         ? `Refund of ${formatINR(b.refundAmount, b.currency)} is on its way.`
+        ? `Refund of ${formatINR(b.refundAmount, b.currency)} is on its way.`
         : "No refund was due.";
 
   return (
@@ -88,36 +88,35 @@ const BookingCancelDialog = ({
   onDone,
 }) => {
   const [busy, setBusy] = useState(false);
-  const [preview, setPreview] = useState({
-    loading: false,
-    data: null,
-    error: null,
-  });
+  // the preview belongs to one booking; it loads while the dialog is open for a guest
+  const previewFor =
+    open && role === "guest" && booking?.id ? booking.id : null;
+  const [answer, setAnswer] = useState({ id: null, data: null, error: null });
 
-  // Guests see what the cancellation will cost or refund before they confirm
   useEffect(() => {
-    if (!open || role !== "guest" || !booking?.id) return;
-
+    if (!previewFor) return;
     let ignore = false;
-    setPreview({ loading: true, data: null, error: null });
 
-    getCancellationPreview(booking.id)
+    getCancellationPreview(previewFor)
       .then((data) => {
-        if (!ignore) setPreview({ loading: false, data, error: null });
+        if (!ignore) setAnswer({ id: previewFor, data, error: null });
       })
       .catch((err) => {
         if (!ignore)
-          setPreview({
-            loading: false,
-            data: null,
-            error: handleApiError(err),
-          });
+          setAnswer({ id: previewFor, data: null, error: handleApiError(err) });
       });
 
     return () => {
       ignore = true;
     };
-  }, [open, role, booking?.id]);
+  }, [previewFor]);
+
+  const answered = previewFor !== null && answer.id === previewFor;
+  const preview = {
+    loading: previewFor !== null && !answered,
+    data: answered ? answer.data : null,
+    error: answered ? answer.error : null,
+  };
 
   const finish = (result) => {
     window.dispatchEvent(new Event(BOOKINGS_CHANGED)); // the navbar's "awaiting payment" badge
@@ -133,7 +132,7 @@ const BookingCancelDialog = ({
       notify.success(
         refund > 0
           ? `Booking cancelled. ${who} refund of ${formatINR(refund, booking.currency)} is on its way.`
-           : "Booking cancelled.",
+          : "Booking cancelled.",
       );
       finish(result);
     } catch (err) {

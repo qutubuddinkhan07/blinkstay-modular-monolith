@@ -13,7 +13,7 @@ import { notify } from "../../../utils/notify";
 import Logo from "../../../components/common/Logo";
 import { useTheme } from "../../../context/ThemeContext";
 import OtpDialog from "../components/OtpDialog";
-import React, { useRef, useState, useEffect } from "react";
+import { useRef, useState, useEffect } from "react";
 import { useNavigate, Link, useBlocker } from "react-router-dom";
 import ConfirmDialog from "../../../components/common/ConfirmDialogBox";
 import ZoomImage from "../../../components/common/ZoomImage";
@@ -36,8 +36,10 @@ const Signup = () => {
     try {
       const savedSession = localStorage.getItem("blinkstay_otp_session");
       const savedForm = localStorage.getItem("blinkstay_signup_form");
+
       if (savedSession && savedForm) {
         const parsedSession = JSON.parse(savedSession);
+        // eslint-disable-next-line react-hooks/purity -- runs once in the lazy initializer to drop an expired saved signup
         if (parsedSession.expiresAt > Date.now()) {
           return {
             session: parsedSession,
@@ -48,7 +50,7 @@ const Signup = () => {
           localStorage.removeItem("blinkstay_signup_form");
         }
       }
-    } catch (e) {
+    } catch {
       // ignore
     }
     return null;

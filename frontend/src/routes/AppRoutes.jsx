@@ -46,10 +46,6 @@ const EditListing = Loadable(
 
 const GuestRoute = Loadable(lazy(() => import("./GuestRoute")));
 
-const ComingSoon = Loadable(
-  lazy(() => import("../components/common/ComingSoon")),
-);
-
 const BlockedPage = Loadable(
   lazy(() => import("../features/auth/pages/BlockedPage")),
 );

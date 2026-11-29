@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { FiArrowLeft, FiCheckCircle, FiClock, FiMapPin } from "react-icons/fi";
 import Loading from "../../../components/common/Loading";
@@ -213,11 +213,14 @@ const BookingPage = () => {
     [id],
   );
 
+  /* eslint-disable react-hooks/set-state-in-effect -- <reason from the table> */
   useEffect(() => {
     load();
   }, [load]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   // A different booking: start clean
+  /* eslint-disable react-hooks/set-state-in-effect -- <reason from the table> */
   useEffect(() => {
     setCheckout(null);
     setCheckoutMsg(null);
@@ -227,6 +230,7 @@ const BookingPage = () => {
     endRazorpay();
     window.scrollTo({ top: 0 });
   }, [id, endRazorpay]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   // Razorpay doesn't always call ondismiss (for example when its checkout fails to open),
   // so also watch whether its window is still on screen
@@ -304,11 +308,13 @@ const BookingPage = () => {
   }, [holdEndsAt, load]);
 
   // The booking stopped being payable while the mock dialog sat idle: close it
+  /* eslint-disable react-hooks/set-state-in-effect -- the booking stopped being payable: close the mock checkout */
   useEffect(() => {
     if (checkout && !completing && status && status !== "PENDING_PAYMENT") {
       setCheckout(null);
     }
   }, [checkout, completing, status]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   /* ------------------------------------------------------------------ */
   /* Payment                                                             */

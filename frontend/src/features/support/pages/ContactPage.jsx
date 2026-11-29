@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from "react";
+import { useId, useState } from "react";
 import { Link } from "react-router-dom";
 import { FiMail } from "react-icons/fi";
 import { useAuth } from "../../../context/AuthContext";
@@ -41,21 +41,15 @@ const ContactPage = () => {
   const id = useId();
   const { user } = useAuth();
 
-  const [form, setForm] = useState(EMPTY);
+  const [form, setForm] = useState(() => ({
+    ...EMPTY,
+    name: user?.username ?? "",
+    email: user?.email ?? "",
+  }));
+
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
-
-  // logged in: fill in who they are
-  useEffect(() => {
-    if (user) {
-      setForm((f) => ({
-        ...f,
-        name: f.name || user.username || "",
-        email: user.email || f.email,
-      }));
-    }
-  }, [user]);
 
   const set = (name) => (e) => {
     setForm((f) => ({ ...f, [name]: e.target.value }));

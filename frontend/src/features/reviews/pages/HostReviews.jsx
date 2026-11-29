@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import ConfirmDialog from "../../../components/common/ConfirmDialogBox";
 import {
@@ -117,7 +117,6 @@ const HostReviews = () => {
   const navigate = useNavigate();
 
   const [page, setPage] = useState(0);
-  const [overrides, setOverrides] = useState({}); // reviews changed here, until the next load
   const forbiddenRef = useRef(false);
 
   const handleError = (err) => {
@@ -138,10 +137,9 @@ const HostReviews = () => {
     handleError,
   );
 
-  // fresh data from the server replaces our local changes
-  useEffect(() => {
-    setOverrides({});
-  }, [data]);
+  // local edits belong to one server response; fresh data replaces them
+  const [edits, setEdits] = useState({ data: null, map: {} });
+  const overrides = edits.data === data ? edits.map : {};
 
   const rows = (data?.content ?? []).map((r) => overrides[r.id] ?? r);
   const total = data?.reviewCount ?? data?.totalElements;
@@ -190,10 +188,10 @@ const HostReviews = () => {
                   key={r.id}
                   review={r}
                   onUpdated={(updated) =>
-                    setOverrides((o) => ({
-                      ...o,
-                      [updated.id ?? r.id]: updated,
-                    }))
+                    setEdits({
+                      data,
+                      map: { ...overrides, [updated.id ?? r.id]: updated },
+                    })
                   }
                 />
               ))}

@@ -24,8 +24,11 @@ const ListingReviews = ({
   onSummary,
   className = "",
 }) => {
-  const [page, setPage] = useState(0);
-  const [removed, setRemoved] = useState([]); // ids deleted by the admin, hidden until the reload lands
+  // the page belongs to one listing; another listing starts at page 0
+  const [pageState, setPageState] = useState({ listingId, page: 0 });
+  const page = pageState.listingId === listingId ? pageState.page : 0;
+  const setPage = (p) => setPageState({ listingId, page: p });
+
   const [toDelete, setToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const sectionRef = useRef(null);
@@ -35,16 +38,9 @@ const ListingReviews = ({
     [listingId, page],
   );
 
-  // another listing: start from the first page
-  useEffect(() => {
-    setPage(0);
-    setRemoved([]);
-  }, [listingId]);
-
-  // fresh data replaces anything we hid by hand
-  useEffect(() => {
-    setRemoved([]);
-  }, [data]);
+  // reviews hidden after an admin delete belong to one server response
+  const [hidden, setHidden] = useState({ data: null, ids: [] });
+  const removed = hidden.data === data ? hidden.ids : [];
 
   useEffect(() => {
     if (data) {
@@ -54,13 +50,6 @@ const ListingReviews = ({
       });
     }
   }, [data, onSummary]);
-
-  // the last page emptied out (after a delete): step back one page
-  useEffect(() => {
-    if (data && (data.content?.length ?? 0) === 0 && page > 0) {
-      setPage(Math.max(0, (data.totalPages || 1) - 1));
-    }
-  }, [data, page]);
 
   const changePage = (p) => {
     setPage(p);
@@ -72,10 +61,12 @@ const ListingReviews = ({
     setDeleting(true);
     try {
       await adminDeleteReview(toDelete.id);
-      setRemoved((ids) => [...ids, toDelete.id]);
+      setHidden({ data, ids: [...removed, toDelete.id] });
       notify.success("Review deleted.");
       setToDelete(null);
-      reload(); // also refreshes the average and the count
+      // deleting the last review on this page: go back one page (that also reloads)
+      if (rows.length === 1 && page > 0) setPage(page - 1);
+      else reload();
     } catch (err) {
       notify.error(handleApiError(err, "review"));
       if (err.response?.status === 404) {

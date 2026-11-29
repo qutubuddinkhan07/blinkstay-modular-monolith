@@ -34,6 +34,12 @@ const ICONS = {
 
 export const getNotificationIcon = (type) => ICONS[type] ?? FiBell;
 
+import { createElement } from "react";
+
+// returns the icon element, so callers don't use a component chosen at render time
+export const renderNotificationIcon = (type, props) =>
+  createElement(getNotificationIcon(type), props);
+
 const LABELS = {
   HOST_REQUEST_SUBMITTED: "Host request",
   HOST_REQUEST_APPROVED: "Host request approved",

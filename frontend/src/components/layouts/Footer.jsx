@@ -1,4 +1,3 @@
-import React from "react";
 import { Link } from "react-router-dom";
 import { FiHome, FiGlobe } from "react-icons/fi";
 import { SOCIAL_LINKS } from "../../utils/support";

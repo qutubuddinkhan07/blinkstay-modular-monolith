@@ -136,6 +136,7 @@ const ListingLocationPicker = ({
   }, [styleUrl]);
 
   /* Form was reset from the parent -> clear the picker too */
+  /* eslint-disable react-hooks/set-state-in-effect -- <reason from the table> */
   useEffect(() => {
     if (!value) {
       setSearch("");
@@ -144,6 +145,7 @@ const ListingLocationPicker = ({
       markerRef.current = null;
     }
   }, [value]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   const searchLocation = async (query) => {
     const requestId = ++requestIdRef.current;

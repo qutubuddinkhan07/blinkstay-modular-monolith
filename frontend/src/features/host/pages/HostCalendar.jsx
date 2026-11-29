@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import StatusBadge from "../../../components/common/StatusBadge";
@@ -258,13 +258,13 @@ const HostCalendar = () => {
   );
 
   const [roomId, setRoomId] = useState(null);
-  const [selectedDate, setSelectedDate] = useState(null);
   const room = rooms.find((r) => r.roomId === roomId) ?? rooms[0] ?? null;
 
-  // another listing, month or room type: the chosen day no longer applies
-  useEffect(() => {
-    setSelectedDate(null);
-  }, [listingId, month, room?.roomId]);
+  // the chosen day belongs to one listing, month and room type; anything else = none chosen
+  const viewKey = `${listingId}|${month}|${room?.roomId ?? ""}`;
+  const [selection, setSelection] = useState({ key: "", date: null });
+  const selectedDate = selection.key === viewKey ? selection.date : null;
+  const setSelectedDate = (date) => setSelection({ key: viewKey, date });
 
   // empty cells before day 1, so the first day sits under its weekday
   const days = room?.days ?? [];

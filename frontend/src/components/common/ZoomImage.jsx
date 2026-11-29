@@ -14,13 +14,14 @@ const ZoomImage = ({
   zoomable = true,
   loading = "lazy",
 }) => {
-  const [failed, setFailed] = useState(false);
+    // a load failure belongs to one image source
+  const [failedSrc, setFailedSrc] = useState(null);
+  const failed = failedSrc === src;
+
   const [open, setOpen] = useState(false);
   const triggerRef = useRef(null);
   const closeRef = useRef(null);
   const reduceMotion = useReducedMotion();
-
-  useEffect(() => setFailed(false), [src]);
 
   // while the preview is open: lock page scroll, handle Escape, keep focus inside
   useEffect(() => {
@@ -51,7 +52,7 @@ const ZoomImage = ({
       alt={alt}
       loading={loading}
       referrerPolicy="no-referrer"
-      onError={() => setFailed(true)}
+      onError={() => setFailedSrc(src)}
       className={`h-full w-full ${imgClassName}`}
     />
   );

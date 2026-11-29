@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { FiX } from "react-icons/fi";
 import { notify } from "../../../utils/notify";
@@ -33,7 +33,9 @@ const ReviewFormDialog = ({
 
   const busyRef = useRef(false);
   const closeRef = useRef(onClose);
-  closeRef.current = onClose;
+  useLayoutEffect(() => {
+    closeRef.current = onClose;
+  });
 
   // lock page scroll, close on Escape (never while saving)
   useEffect(() => {

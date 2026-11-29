@@ -1,4 +1,3 @@
-import React from "react";
 
 // The same mark as public/favicon.svg, drawn as inline SVG so it follows the theme
 const Logo = ({ isDark = false, positioning = "", showText = true }) => {

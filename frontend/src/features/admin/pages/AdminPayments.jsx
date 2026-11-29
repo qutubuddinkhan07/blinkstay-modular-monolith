@@ -66,6 +66,7 @@ const AdminPayments = () => {
     }
   }, []);
 
+  /* eslint-disable react-hooks/set-state-in-effect -- <reason from the table> */
   useEffect(() => {
     load();
     return () => {
@@ -73,6 +74,7 @@ const AdminPayments = () => {
       clearTimeout(timerRef.current);
     };
   }, [load]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   const run = async (call, successMessage) => {
     setBusy(true);

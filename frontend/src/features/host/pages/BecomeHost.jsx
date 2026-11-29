@@ -54,7 +54,8 @@ const BecomeHost = () => {
   const { isManager, refreshUser } = useAuth();
 
   const [request, setRequest] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [loadingState, setLoading] = useState(true);
+  const loading = loadingState && !isManager; // hosts have nothing to apply for
   const [error, setError] = useState(null);
   const [reapply, setReapply] = useState(false); // REJECTED: showing the form again
   const [confirmCancel, setConfirmCancel] = useState(false);
@@ -72,13 +73,12 @@ const BecomeHost = () => {
     }
   }, []);
 
+  /* eslint-disable react-hooks/set-state-in-effect -- loads the host request on mount (move to useLoad later) */
   useEffect(() => {
-    if (isManager) {
-      setLoading(false); // hosts have nothing to apply for
-      return;
-    }
+    if (isManager) return;
     load();
   }, [isManager, load]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   // Approved but this browser still has the old roles: pull the fresh user so the navbar updates
   useEffect(() => {

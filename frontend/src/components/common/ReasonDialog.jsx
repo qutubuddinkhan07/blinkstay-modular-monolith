@@ -23,12 +23,15 @@ const ReasonDialog = ({
   const [reason, setReason] = useState("");
   const [touched, setTouched] = useState(false);
 
-  useEffect(() => {
+  // forget what was typed when the dialog closes
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
     if (!open) {
       setReason("");
       setTouched(false);
     }
-  }, [open]);
+  }
 
   useEffect(() => {
     if (!open) return;
