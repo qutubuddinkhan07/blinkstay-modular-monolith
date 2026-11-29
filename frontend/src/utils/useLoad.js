@@ -1,40 +1,51 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 // loader: () => Promise<data>. Reloads when any of `deps` change, or when reload() is called.
+// deps must be simple values (strings, numbers, booleans): they become the request key.
 export const useLoad = (loader, deps, onError) => {
-  const [state, setState] = useState({
+  const [tick, setTick] = useState(0);
+  const requestKey = JSON.stringify([...deps, tick]);
+
+  // the last result, and which request it belongs to
+  const [result, setResult] = useState({
+    key: null,
     data: null,
-    loading: true,
     failed: false,
   });
-  const [tick, setTick] = useState(0);
-  const reqRef = useRef(0); // only the latest request may write state
+
+  // always call the latest loader / onError without re-running the effect
   const loaderRef = useRef(loader);
   const onErrorRef = useRef(onError);
-  loaderRef.current = loader;
-  onErrorRef.current = onError;
+  useLayoutEffect(() => {
+    loaderRef.current = loader;
+    onErrorRef.current = onError;
+  });
 
   useEffect(() => {
-    const req = ++reqRef.current;
-    setState((s) => ({ ...s, loading: true, failed: false }));
+    let ignore = false; // a newer request (or unmount) wins
 
     loaderRef
       .current()
       .then((data) => {
-        if (req === reqRef.current)
-          setState({ data, loading: false, failed: false });
+        if (!ignore) setResult({ key: requestKey, data, failed: false });
       })
       .catch((err) => {
-        if (req !== reqRef.current) return;
-        setState({ data: null, loading: false, failed: true });
+        if (ignore) return;
+        setResult({ key: requestKey, data: null, failed: true });
         onErrorRef.current?.(err);
       });
 
     return () => {
-      reqRef.current++; // ignore anything still in flight
+      ignore = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [...deps, tick]);
+  }, [requestKey]);
 
-  return { ...state, reload: () => setTick((t) => t + 1) };
+  const loading = result.key !== requestKey;
+
+  return {
+    data: result.data, // the previous result stays visible while a new one loads
+    loading,
+    failed: !loading && result.failed,
+    reload: () => setTick((t) => t + 1),
+  };
 };

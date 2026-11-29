@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { notify } from "../../../utils/notify";
 import { handleApiError } from "../../../api/errors/handleApiError";
@@ -6,6 +6,7 @@ import { usePageTitle } from "../../../utils/usePageTitle";
 import Pagination from "../../listings/components/explore-page/pagination/Pagination";
 import { focusRing } from "../../listings/components/create-listing/formStyles";
 import { inputCls, labelCls, primaryBtn } from "../../user/formStyles";
+import { useLoad } from "../../../utils/useLoad";
 import {
   getEarningsByListing,
   getEarningsLedger,
