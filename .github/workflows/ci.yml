@@ -132,11 +132,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # TEMPORARY: lint reports errors but does not fail the job.
-      # Remove "continue-on-error" once backlog item 12 (frontend lint) is merged.
-      - name: Lint (not blocking yet)
+      # Lint errors fail the job (BLINK-50). Warnings are shown but don't fail it.
+      - name: Lint
         run: npm run lint
-        continue-on-error: true
 
       - name: Build
         run: npm run build
