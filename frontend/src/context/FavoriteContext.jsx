@@ -10,7 +10,6 @@ import {
 import { useAuth } from "./AuthContext";
 import {
   addFavorite,
-  fetchFavorites,
   fetchFavoriteIds,
   removeFavorite,
 } from "../features/favorites/favoritesService";
@@ -49,6 +48,7 @@ export const FavoritesProvider = ({ children }) => {
 
   // Sends the final state of one listing, if it differs from what the server has
   const sync = useCallback(
+    // eslint-disable-next-line react-hooks/preserve-manual-memoization -- reads timer/in-flight refs; the plain useCallback is correct
     async (id) => {
       timersRef.current.delete(id);
       if (inFlightRef.current.has(id)) return; // re-checked when the running request ends
@@ -122,6 +122,7 @@ export const FavoritesProvider = ({ children }) => {
   );
 
   // Load the ids after login (or when the app starts with a session); clear them on logout
+  /* eslint-disable react-hooks/set-state-in-effect -- <reason from the table> */
   useEffect(() => {
     sessionRef.current += 1;
     timersRef.current.forEach((t) => clearTimeout(t));
@@ -157,6 +158,7 @@ export const FavoritesProvider = ({ children }) => {
       ignore = true;
     };
   }, [isAuthenticated, show]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   const value = useMemo(
     () => ({

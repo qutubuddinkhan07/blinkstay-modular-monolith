@@ -1,4 +1,3 @@
-import React from "react";
 
 export const STATUS = {
   DRAFT: { label: "Draft", dot: "bg-subtext" },

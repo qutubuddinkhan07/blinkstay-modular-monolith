@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   formatCount,
   formatMoney,
@@ -10,11 +10,10 @@ const barHeight = (value, max) =>
   value > 0 && max > 0 ? `${Math.max(3, (value / max) * 100)}%` : "2px";
 
 const OverviewChart = ({ months, currency }) => {
-  const [active, setActive] = useState(null);
-
-  useEffect(() => {
-    setActive(null);
-  }, [months]);
+  // the highlighted bar belongs to one set of months; new data = nothing highlighted
+  const [pick, setPick] = useState({ months: null, index: null });
+  const active = pick.months === months ? pick.index : null;
+  const setActive = (i) => setPick({ months, index: i });
 
   const max = useMemo(
     () =>

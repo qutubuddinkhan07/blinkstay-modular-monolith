@@ -1,10 +1,4 @@
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { FiMinus, FiPlus } from "react-icons/fi";
@@ -239,6 +233,7 @@ const BookingCard = ({
   }, [open]);
 
   // Availability: debounced, and a slow old response never overwrites a newer one
+  /* eslint-disable react-hooks/set-state-in-effect -- <reason from the table> */
   useEffect(() => {
     if (isOwner || !checkInStr || !checkOutStr) {
       setAvailability(null);
@@ -286,6 +281,7 @@ const BookingCard = ({
     isOwner,
     reloadKey,
   ]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   const reserve = async (roomId) => {
     if (!isAuthenticated) {

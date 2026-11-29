@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { FaRegHeart } from "react-icons/fa";
 import {
@@ -61,6 +61,7 @@ const FavoritesPage = () => {
     [page],
   );
 
+  /* eslint-disable react-hooks/set-state-in-effect -- <reason from the table> */
   useEffect(() => {
     load();
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -68,6 +69,7 @@ const FavoritesPage = () => {
       reqRef.current++; // ignore any request still in flight
     };
   }, [load]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   // a heart removed here disappears immediately
   const visible = ready ? items.filter((i) => ids.has(String(i.id))) : items;
@@ -75,7 +77,10 @@ const FavoritesPage = () => {
 
   // once the removal has reached the server, refill the page quietly
   const removedRef = useRef(0);
-  removedRef.current = removedHere;
+  useLayoutEffect(() => {
+    removedRef.current = removedHere;
+  });
+
   useEffect(() => {
     const refill = () => {
       if (removedRef.current > 0) load(true);

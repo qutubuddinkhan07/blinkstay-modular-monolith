@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import ConfirmDialog from "../../../components/common/ConfirmDialogBox";
-import ClampedText from "../../../components/common/ClampedText";
 import { notify } from "../../../utils/notify";
 import { handleApiError } from "../../../api/errors/handleApiError";
 import { deleteReview, getBookingReview } from "../reviewService";

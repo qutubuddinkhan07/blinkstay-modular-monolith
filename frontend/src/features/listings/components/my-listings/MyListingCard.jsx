@@ -2,7 +2,6 @@ import { Link } from "react-router-dom";
 import { focusRing } from "../create-listing/formStyles";
 import StatusBadge from "../../../../components/common/StatusBadge";
 import StatusBanner from "../../../../components/common/StatusBanner";
-import ZoomImage from "../../../../components/common/ZoomImage";
 import { suspensionSourceLabel } from "../../listingMappers";
 import ImageCarousel from "../../../../components/common/ImageCarousel";
 import ListingAdminControls from "../listing/ListingAdminControls";

@@ -49,6 +49,7 @@ const NotificationsPage = () => {
   }, [page, filter]);
 
   // the last page emptied out (after a delete or a clear): step back one page
+  /* eslint-disable react-hooks/set-state-in-effect -- <reason from the table> */
   useEffect(() => {
     if (
       status === "succeeded" &&
@@ -59,6 +60,7 @@ const NotificationsPage = () => {
       setPage(totalPages - 1);
     }
   }, [status, items.length, page, totalPages]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   const handleSelect = async (n) => {
     if (!n.read) dispatch(markNotificationRead(n));

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { selectUnreadCount } from "../../features/notifications/notificationsSlice";
@@ -297,8 +297,10 @@ const Navbar = () => {
   const [userOpen, setUserOpen] = useState(false);
   const [bellOpen, setBellOpen] = useState(false);
   const unread = useSelector(selectUnreadCount); // the bell keeps this fresh
-  const [pendingHosts, setPendingHosts] = useState(0);
-  const [pendingPayments, setPendingPayments] = useState(0);
+  const [hostsCount, setPendingHosts] = useState(0);
+  const pendingHosts = isAdmin ? hostsCount : 0;
+  const [paymentsCount, setPendingPayments] = useState(0);
+  const pendingPayments = isAuthenticated ? paymentsCount : 0;
   const [paymentsTick, setPaymentsTick] = useState(0); // bumps when a hold runs out
 
   const headerRef = useRef(null);
@@ -311,7 +313,6 @@ const Navbar = () => {
   // admins: how many host requests are waiting
   useEffect(() => {
     if (!isAdmin) {
-      setPendingHosts(0);
       return;
     }
 
@@ -338,7 +339,6 @@ const Navbar = () => {
   // Bookings still waiting for payment (max 2, the server's limit)
   useEffect(() => {
     if (!isAuthenticated) {
-      setPendingPayments(0);
       return;
     }
 
@@ -419,12 +419,14 @@ const Navbar = () => {
   }, [mobileOpen, userOpen, bellOpen]);
 
   /* Opening the bell closes the other menus (they would overlap) */
-  useEffect(() => {
+  const [prevBell, setPrevBell] = useState(bellOpen);
+  if (bellOpen !== prevBell) {
+    setPrevBell(bellOpen);
     if (bellOpen) {
       setMobileOpen(false);
       setUserOpen(false);
     }
-  }, [bellOpen]);
+  }
 
   /* Scroll behaviour: pill after 16px, hide going down, show going up */
   const { scrollY } = useScroll();
@@ -469,10 +471,12 @@ const Navbar = () => {
   }, []);
 
   /* Close menus on route change */
-  useEffect(() => {
+  const [prevPath, setPrevPath] = useState(pathname);
+  if (pathname !== prevPath) {
+    setPrevPath(pathname);
     setMobileOpen(false);
     setUserOpen(false);
-  }, [pathname]);
+  }
 
   const closeMenus = () => {
     setMobileOpen(false);

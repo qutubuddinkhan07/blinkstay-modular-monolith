@@ -17,10 +17,10 @@ const ROLE_OPTIONS = [
 
 // onChange must be a stable function (useCallback in the page)
 const UserFilters = ({ filters, onChange }) => {
-  const [text, setText] = useState(filters.q);
-
-  // keep the box in sync when filters are cleared from outside
-  useEffect(() => setText(filters.q), [filters.q]);
+  // what's typed belongs to the current filter; clearing filters elsewhere resets the box
+  const [typed, setTyped] = useState({ q: filters.q, text: filters.q });
+  const text = typed.q === filters.q ? typed.text : filters.q;
+  const setText = (value) => setTyped({ q: filters.q, text: value });
 
   // search after the user stops typing
   useEffect(() => {

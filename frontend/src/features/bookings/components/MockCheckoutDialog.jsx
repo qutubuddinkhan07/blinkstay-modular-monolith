@@ -59,7 +59,7 @@ const MockCheckoutDialog = ({
 
   if (!open) return null;
 
-  // re-evaluated on every tick of the countdown
+  // eslint-disable-next-line react-hooks/purity -- the countdown re-renders every second; reading the clock here is intended
   const expired = hasHold && Date.now() >= holdEndsAt;
   const disabled = Boolean(busy) || expired;
 

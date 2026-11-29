@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { AnimatePresence, motion } from "motion/react";
@@ -41,7 +41,9 @@ const NotificationBell = ({ onOpenChange }) => {
   const containerRef = useRef(null);
   const buttonRef = useRef(null);
   const refreshRef = useRef(refreshUser);
-  refreshRef.current = refreshUser;
+  useLayoutEffect(() => {
+    refreshRef.current = refreshUser;
+  });
 
   /* ---------- unread count: on mount, every 60s and on tab focus ---------- */
   const loadCount = useCallback(async () => {
@@ -114,7 +116,12 @@ const NotificationBell = ({ onOpenChange }) => {
     };
   }, [open]);
 
-  useEffect(() => setOpen(false), [pathname]);
+  // a new page closes the dropdown
+  const [prevPath, setPrevPath] = useState(pathname);
+  if (pathname !== prevPath) {
+    setPrevPath(pathname);
+    setOpen(false);
+  }
 
   /* ---------- actions ---------- */
   const handleSelect = async (n) => {

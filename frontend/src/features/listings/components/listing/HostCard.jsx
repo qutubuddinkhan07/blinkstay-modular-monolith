@@ -1,4 +1,3 @@
-import React from "react";
 import ZoomImage from "../../../../components/common/ZoomImage";
 
 // "Hinata Hyuga" -> "HH", "Hinata" -> "H"

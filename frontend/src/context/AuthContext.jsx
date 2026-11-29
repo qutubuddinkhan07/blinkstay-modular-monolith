@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -63,10 +64,13 @@ export const AuthProvider = ({ children }) => {
   };
 
   const userRef = useRef(null);
-  userRef.current = user;
   const loadingRef = useRef(true);
-  loadingRef.current = loading;
   const expiredNoticeRef = useRef(false);
+
+  useLayoutEffect(() => {
+    userRef.current = user;
+    loadingRef.current = loading;
+  });
 
   // The axios interceptor reports a lost or blocked session through this
   useEffect(() => {

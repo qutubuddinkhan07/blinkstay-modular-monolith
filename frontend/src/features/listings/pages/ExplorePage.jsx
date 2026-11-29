@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { FiSearch, FiX } from "react-icons/fi";
 import { useGetListingsQuery } from "../../../store/api";
@@ -18,15 +18,15 @@ const useSlowFlag = (active, ms) => {
   const [slow, setSlow] = useState(false);
 
   useEffect(() => {
-    if (!active) {
-      setSlow(false);
-      return;
-    }
+    if (!active) return;
     const t = setTimeout(() => setSlow(true), ms);
-    return () => clearTimeout(t);
+    return () => {
+      clearTimeout(t);
+      setSlow(false);
+    };
   }, [active, ms]);
 
-  return slow;
+  return active && slow;
 };
 
 const ExplorePage = () => {

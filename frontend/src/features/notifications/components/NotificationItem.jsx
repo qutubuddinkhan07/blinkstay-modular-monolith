@@ -1,7 +1,7 @@
 import { FiTrash2 } from "react-icons/fi";
 import {
-  getNotificationIcon,
   getNotificationLabel,
+  renderNotificationIcon,
   timeAgo,
 } from "../notificationMeta";
 
@@ -11,8 +11,6 @@ const NotificationItem = ({
   onDelete,
   compact = false,
 }) => {
-  const Icon = getNotificationIcon(n.type);
-
   return (
     <li className="group relative">
       <button
@@ -26,7 +24,7 @@ const NotificationItem = ({
           title={getNotificationLabel(n.type)}
           className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-subtext"
         >
-          <Icon size={16} aria-hidden="true" />
+          {renderNotificationIcon(n.type, { size: 16, "aria-hidden": true })}
         </span>
 
         <span className="min-w-0 flex-1">

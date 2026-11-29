@@ -1,4 +1,3 @@
-import React from "react";
 
 // Same outer dimensions as Card (image h-48 + body h-40) so nothing jumps on load
 const SkeletonCard = () => (

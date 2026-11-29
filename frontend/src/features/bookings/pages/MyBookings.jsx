@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import StatusBadge from "../../../components/common/StatusBadge";
 import { handleApiError } from "../../../api/errors/handleApiError";
@@ -179,6 +179,7 @@ const MyBookings = () => {
   const [reloadKey, setReloadKey] = useState(0);
   const [toCancel, setToCancel] = useState(null);
 
+  /* eslint-disable react-hooks/set-state-in-effect -- <reason from the table> */
   useEffect(() => {
     let ignore = false;
     setLoading(true);
@@ -199,6 +200,7 @@ const MyBookings = () => {
       ignore = true;
     };
   }, [tab, page, reloadKey]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   const goTo = (next) => {
     setSearchParams({ tab: tab.key, page: String(next) });

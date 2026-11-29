@@ -19,9 +19,11 @@ const DeleteAccountDialog = ({ open, onClose, onDeleted }) => {
     return () => document.removeEventListener("keydown", onKey);
   }, [open, busy, onClose]);
 
-  useEffect(() => {
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
     if (!open) setText("");
-  }, [open]);
+  }
 
   if (!open) return null;
 

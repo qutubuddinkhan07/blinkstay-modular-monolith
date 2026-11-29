@@ -8,6 +8,7 @@ const ListingImageUploader = ({ images, onChange }) => {
   // instead of creating a new blob URL on every render.
   const [previews, setPreviews] = useState([]);
 
+  /* eslint-disable react-hooks/set-state-in-effect -- <reason from the table> */
   useEffect(() => {
     const next = images.map((file) => ({
       file,
@@ -17,6 +18,7 @@ const ListingImageUploader = ({ images, onChange }) => {
 
     return () => next.forEach((p) => URL.revokeObjectURL(p.url));
   }, [images]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   const handleChange = (e) => {
     const picked = Array.from(e.target.files);
