@@ -8,8 +8,6 @@ Guests discover, book and review stays, hosts manage listings and reservations, 
 
 ### 🔗 Live demo: [blinkstay.netlify.app](https://blinkstay.netlify.app/)
 
-<!-- Replace YOUR_GITHUB_USERNAME/YOUR_REPO_NAME in the CI badge below with your repo, e.g. qutubuddin/blinkstay -->
-
 [![CI](https://github.com/qutubuddinkhan07/blinkstay-modular-monolith/actions/workflows/ci.yml/badge.svg)](https://github.com/qutubuddinkhan07/blinkstay-modular-monolith/actions/workflows/ci.yml)
 ![Java](https://img.shields.io/badge/Java%2025-Spring%20Boot%204-6DB33F?logo=springboot&logoColor=white)
 ![React](https://img.shields.io/badge/React-Vite-61DAFB?logo=react&logoColor=black)
@@ -20,16 +18,7 @@ Guests discover, book and review stays, hosts manage listings and reservations, 
 
 ## Demo
 
-<!--
-  HOW TO MAKE THE VIDEO PLAY HERE:
-  1. On github.com, open this README and click the pencil (Edit) icon.
-  2. Delete the line PASTE_VIDEO_LINK_HERE below.
-  3. Drag docs/screenshots/demo.mp4 from your computer into the editor at that spot.
-  4. GitHub uploads it and inserts a link like https://github.com/user-attachments/assets/...
-  5. Commit. The video now plays inside the README.
--->
-
-[DEMO_VIDEO_LINK_HERE](https://github.com/user-attachments/assets/6e0ace0b-c67c-47ad-9766-521ee323b3ad)
+https://github.com/user-attachments/assets/6e0ace0b-c67c-47ad-9766-521ee323b3ad
 
 > Can't see the player? [Download the demo video](docs/screenshots/demo.mp4)
 
@@ -76,7 +65,11 @@ The backend is a **modular monolith**: each business area (auth, listing, room, 
 
 - Sign-up with **email OTP verification**
 - **JWT stored in HttpOnly cookies** with **CSRF protection** (`X-XSRF-TOKEN` header)
-- Logout with **token revocation** (blocked-token table plus a scheduled cleanup job)
+- **Short-lived access tokens (15 minutes) with rotating refresh tokens**: each refresh issues a new token, only a SHA-256 hash is stored, and reusing an old token signs the user out of every device (reuse detection)
+- **"Keep me logged in"**: unticked, the session lasts 12 hours of inactivity; ticked, 30 days
+- **Log out of all devices**; changing the password or deleting the account also ends every session
+- Logout with **instant token revocation** (blocked-token table plus a scheduled cleanup job)
+- The frontend refreshes the session silently on a 401 and retries the request once
 - **Forgot password** flow with OTP and resend cooldown (HTTP 429 on rate limit)
 - Profile: edit details, upload or remove profile photo (Cloudinary), change password
 - **Delete account** with a 30-day window before the data is purged; an admin can restore the account within that window
@@ -90,6 +83,8 @@ The backend is a **modular monolith**: each business area (auth, listing, room, 
 - Listing lifecycle: `DRAFT → PUBLISHED ⇄ PAUSED`, plus `SUSPENDED` by admin or when the owner is blocked
 - Manage rooms for each listing
 - **Reservations** view and host-side booking cancellation
+- **Host calendar** showing each room's bookings day by day
+- **Reviews page** to read and reply to guest reviews
 - **Earnings dashboard** with an event-driven earnings ledger
 
 ### Booking and payments
@@ -119,6 +114,7 @@ The backend is a **modular monolith**: each business area (auth, listing, room, 
 - Explore page with categories, pagination and skeleton loading
 - Listing detail page with gallery, map, rooms, reviews and date-range picker
 - **Favorites**
+- Help center, contact, legal and careers pages
 
 ### Administration
 
@@ -202,7 +198,9 @@ The backend is a **modular monolith**: each business area (auth, listing, room, 
 
 - JUnit 5, Mockito, AssertJ, Spring Boot test slices
 - Testcontainers (real PostgreSQL in Docker for integration tests)
+- JaCoCo (test coverage report)
 - GitHub Actions
+- Jira (Scrum sprints and backlog)
 - Docker, Render (backend), Netlify (frontend), Aiven (managed PostgreSQL), UptimeRobot (uptime monitoring)
 
 ---
@@ -232,20 +230,20 @@ The backend is a **modular monolith**: each business area (auth, listing, room, 
 - Modules **publish events** instead of calling each other. For example, blocking a user publishes `UserBlockedEvent`; the listing module listens and suspends that host's listings, and the notification module sends an email.
 - Cache evictions run **after the transaction commits** (`AfterCommitCacheEvictor`) so the cache never holds data that was rolled back.
 
-Diagrams are in [`docs/diagrams`](docs/diagrams):
+![Modules](docs/diagrams/02-modules.png)
 
-| Diagram                     | File                                                                               |
-| --------------------------- | ---------------------------------------------------------------------------------- |
-| Use cases                   | [01-use-cases.png](docs/diagrams/01-use-cases.png)                                 |
-| Modules and event bus       | [02-modules-event-bus.png](docs/diagrams/02-modules-event-bus.png)                 |
-| Blocking a host (sequence)  | [03-block-host-sequence.png](docs/diagrams/03-block-host-sequence.png)             |
-| Blocked user's next request | [04-blocked-user-next-request.png](docs/diagrams/04-blocked-user-next-request.png) |
-| Listing statuses            | [05-listing-statuses.png](docs/diagrams/05-listing-statuses.png)                   |
-| Target microservices split  | [06-microservices-target.png](docs/diagrams/06-microservices-target.png)           |
-| Booking and payment         | [booking-and-payment.puml](docs/diagrams/booking-and-payment.puml)                 |
-| Booking statuses            | [booking-statuses.puml](docs/diagrams/booking-statuses.puml)                       |
+![Event bus](docs/diagrams/02b-event-bus.png)
 
-![Modules and event bus](docs/diagrams/02-modules-event-bus.png)
+All diagrams are in [`docs/diagrams`](docs/diagrams) (PlantUML source `.puml` plus rendered `.png`):
+
+| Area | Diagram |
+| ---- | ------- |
+| System | [Use cases](docs/diagrams/01-use-cases.png) · [Modules](docs/diagrams/02-modules.png) · [Event bus](docs/diagrams/02b-event-bus.png) · [Deployment](docs/diagrams/07-deployment.png) · [Data model](docs/diagrams/22-data-model.png) · [Target microservices split](docs/diagrams/06-microservices-target.png) |
+| Accounts and security | [Sign-up with OTP](docs/diagrams/09-signup-with-otp.png) · [Login, session and logout](docs/diagrams/10-login-session-logout.png) · [Forgot password](docs/diagrams/11-forgot-password.png) · [Request security](docs/diagrams/12-request-security.png) · [User lifecycle](docs/diagrams/08-user-lifecycle.png) |
+| Moderation | [Blocking a host](docs/diagrams/03-block-host-sequence.png) · [Blocked user's next request](docs/diagrams/04-blocked-user-next-request.png) · [Listing statuses](docs/diagrams/05-listing-statuses.png) |
+| Bookings | [Booking statuses](docs/diagrams/13-booking-statuses.png) · [Create booking](docs/diagrams/14-create-booking-sequence.png) · [Cancel and refund](docs/diagrams/18-cancel-refund-sequence.png) |
+| Payments | [Payment statuses](docs/diagrams/15-payment-statuses.png) · [Payment sequence](docs/diagrams/16-payment-sequence.png) · [Confirm-payment decision](docs/diagrams/17-confirm-payment-decision.png) · [Refund worker](docs/diagrams/19-refund-worker.png) |
+| Other modules | [Notification pipeline](docs/diagrams/20-notification-pipeline.png) · [Review sequence](docs/diagrams/21-review-sequence.png) · [Earnings ledger](docs/diagrams/23-earnings-ledger.png) · [Frontend](docs/diagrams/24-frontend.png) |
 
 ---
 
@@ -258,14 +256,19 @@ Diagrams are in [`docs/diagrams`](docs/diagrams):
 | Database | **Aiven** managed PostgreSQL                    |
 | Uptime   | **UptimeRobot** pings the API every 5 minutes   |
 
-Every change goes through a branch and a pull request:
+Every change goes through a branch and a pull request. Direct pushes to `main` are blocked:
 
 ```
  feature branch ──► Pull request ──► GitHub Actions CI
-                        │              ├─ Backend tests  (./mvnw verify: unit + integration tests)
+                        │              ├─ Detect changes (which folders changed?)
+                        │              ├─ Backend tests  (./mvnw verify: unit + integration tests,
+                        │              │                  JaCoCo coverage)  ← only if backend/ changed
                         │              └─ Frontend build (npm ci, lint, npm run build)
+                        │                                 ← only if frontend/ changed
                         │
-                        └─► Netlify deploy preview (for frontend changes)
+                        ├─► Netlify deploy preview (for frontend changes)
+                        │
+                        └─► Merge allowed only when the required checks are green
 
  merge to main ──► CI runs again on main
                      │
@@ -275,9 +278,12 @@ Every change goes through a branch and a pull request:
 ```
 
 - The workflow lives in [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+- A **GitHub ruleset on `main`** requires a pull request with green `Backend tests` and `Frontend build` checks before anything can merge.
+- CI runs **only the jobs whose folder changed**, so a frontend-only change doesn't wait for the backend test suite. If change detection fails, both jobs run (fail safe).
 - Render's auto-deploy is set to **"After CI checks pass"**, so a failing test means no deploy.
 - Render's build filter only watches `backend/**`, so frontend or docs changes don't restart the backend.
 - Netlify builds from `frontend/` and creates a preview site for each frontend pull request.
+- Work is planned in **Jira** sprints, and branch names and commits carry the issue key (for example `feat/BLINK-15-refresh-tokens`).
 
 ---
 
@@ -288,10 +294,21 @@ Every change goes through a branch and a pull request:
 | Unit tests        | `*Test` | Business rules in plain Java with Mockito, no Spring or database, runs in milliseconds | `./mvnw test`   |
 | Integration tests | `*IT`   | The whole Spring app against a **real PostgreSQL** started by Testcontainers           | `./mvnw verify` |
 
+The backend has **300+ automated tests**, covering:
+
+- **Business rules:** booking, availability, cancellation, refunds, payments, reviews and earnings
+- **Repository queries** on a real PostgreSQL
+- **Security:** URL access rules for every role, JWT filter reason codes, CSRF, CORS and the refresh-token flow
+- **End-to-end flows over HTTP:** sign-up to booking to payment to cancellation
+- **Concurrency:** two guests booking the last room, duplicate payment webhooks, double cancels and refund races
+
+Some bugs were found by writing the test first, for example a registration bug where the password was hashed twice.
+
 - Integration tests use the same PostgreSQL major version as production, not an in-memory database, so SQL and locking behave the same as in production.
 - A shared container and Spring's context caching keep the integration tests fast.
 - Test data builders keep each test short and focused on what matters.
-- CI runs the full `./mvnw verify` on every pull request and on `main`.
+- CI runs the full `./mvnw verify` on every backend pull request and on `main`, and uploads a JaCoCo coverage report.
+- New features are built **test-first** (red → green → refactor).
 
 ---
 
@@ -302,7 +319,7 @@ blinkstay/
 ├── .github/workflows/ci.yml  GitHub Actions pipeline
 │
 ├── backend/                  Spring Boot application
-│   ├── src/main/java/blinkstay/
+│   ├── src/main/java/com/blinkstay/
 │   │   ├── auth/             users, JWT, OTP, host requests, admin users
 │   │   ├── listing/          listings, images, geocoding, favorites, moderation
 │   │   ├── room/             rooms per listing
@@ -311,7 +328,7 @@ blinkstay/
 │   │   ├── earnings/         host earnings ledger and dashboard
 │   │   ├── review/           reviews, ratings and host replies
 │   │   ├── notification/     email and in-app notifications
-│   │   ├── common/           shared events, contracts, exceptions
+│   │   ├── common/           shared events, contracts, exceptions, image storage
 │   │   ├── seed/             sample data loader
 │   │   └── BackendApplication.java
 │   ├── src/main/resources/
@@ -319,7 +336,7 @@ blinkstay/
 │   │   ├── application-dev.properties
 │   │   ├── application-prod.properties
 │   │   └── seed/             sample listings and reviews (JSON)
-│   ├── src/test/java/        unit (*Test) and integration (*IT) tests
+│   ├── src/test/java/com/blinkstay/   unit (*Test) and integration (*IT) tests
 │   ├── db/                   database schema scripts
 │   ├── Dockerfile
 │   └── pom.xml
@@ -329,16 +346,19 @@ blinkstay/
 │       ├── api/              axios instance, interceptors, error helpers
 │       ├── components/       shared UI and layouts
 │       ├── context/          auth, favorites, theme
-│       ├── features/         about, admin, auth, bookings, favorites,
-│       │                     home, host, listings, notifications, user
+│       ├── features/         about, admin, auth, bookings, favorites, home,
+│       │                     host, listings, notifications, reviews, support, user
 │       ├── routes/           app routes, guest and protected (role-based) routes
 │       ├── store/            Redux store and RTK Query API
 │       └── utils/            formatting, notifications, roles, hooks
 │
-├── system-design/            requirements, database, API, caching,
-│                             concurrency, scalability and flow write-ups
 └── docs/
+    ├── 01-overview.md … 10-testing-the-api.md   project documentation
+    ├── architecture/         deep dives: booking, payments, cancellation,
+    │                         notifications, user lifecycle
     ├── diagrams/             PlantUML sources and rendered PNGs
+    ├── frontend/             frontend architecture
+    ├── plans/                planned features
     └── screenshots/          README images and demo video
 ```
 
@@ -392,7 +412,7 @@ On Windows use `mvnw.cmd`. Sample listings (and, if enabled, sample reviews) are
 Create `frontend/.env`:
 
 ```env
-VITE_API_BASE_URL=http://localhost:8080
+VITE_API_BASE_URL=http://localhost:9090
 ```
 
 Then:
@@ -423,11 +443,11 @@ npm run build
 
 ## API overview
 
-The API is versioned by area. Full request and response details are in Swagger (local only) and in [`system-design/05-api-design.md`](system-design/05-api-design.md).
+The API is versioned by area. Full request and response details are in Swagger (local only) and in [`docs/05-api-reference.md`](docs/05-api-reference.md).
 
 | Area                                                       | Base path                              |
 | ---------------------------------------------------------- | -------------------------------------- |
-| Auth (register, OTP, login, logout, forgot/reset password) | `/api/v1/auth`                         |
+| Auth (register, OTP, login, refresh, logout, logout from all devices, forgot/reset password) | `/api/v1/auth` |
 | Admin users (list, block, unblock)                         | `/api/v2/admin/users`                  |
 | Listings, publish/pause/resume, my listings                | `/api/v3/listings`                     |
 | Admin listing moderation                                   | `/api/v3/admin/listings`               |
@@ -443,13 +463,29 @@ The API is versioned by area. Full request and response details are in Swagger (
 
 ## Design documents
 
-The [`system-design`](system-design) folder holds the planning behind the project:
+The [`docs`](docs) folder holds the design behind the project (start with the [docs index](docs/README.md)):
 
-- [Requirements](system-design/01-requirements.md), [entities](system-design/03-entities.md), [database design](system-design/04-database-design.md), [API design](system-design/05-api-design.md)
-- [Booking flow](system-design/06-booking-flow.md), [concurrency](system-design/07-concurrency.md), [caching](system-design/08-caching.md)
-- [Scalability](system-design/09-scalability.md), [microservices plan](system-design/10-microservices.md), [frontend design](system-design/11-frontend-design.md)
-- [Authentication architecture](system-design/authentication-architecture.md), [events and module boundaries](system-design/EVENTS_AND_MODULE_BOUNDARIES.md)
-- Workflow notes in [`blinkstay-workflows`](system-design/blinkstay-workflows) and sign-up/login sequence diagrams in [`signup-login-flow`](system-design/signup-login-flow)
+| # | Document |
+| - | -------- |
+| 1 | [Overview](docs/01-overview.md) |
+| 2 | [Requirements](docs/02-requirements.md) |
+| 3 | [Architecture](docs/03-architecture.md) |
+| 4 | [Data model](docs/04-data-model.md) |
+| 5 | [API reference](docs/05-api-reference.md) |
+| 6 | [Security](docs/06-security.md) |
+| 7 | [Bookings and payments](docs/07-bookings-and-payments.md) |
+| 8 | [Caching](docs/08-caching.md) |
+| 9 | [Scaling and microservices](docs/09-scaling-and-microservices.md) |
+| 10 | [Testing the API](docs/10-testing-the-api.md) |
+
+**Architecture deep dives** in [`docs/architecture`](docs/architecture):
+[Booking and payment](docs/architecture/b1-b2-booking-and-payment.md) ·
+[Cancellation](docs/architecture/b3-cancellation.md) ·
+[Razorpay payments](docs/architecture/b5-payments-razorpay.md) ·
+[Notification module](docs/architecture/notification-module.md) ·
+[User lifecycle events](docs/architecture/user-lifecycle-events.md)
+
+**Frontend:** [Frontend architecture](docs/frontend/FRONTEND_ARCHITECTURE.md) · **Plans:** [Nearby listings](docs/plans/nearby-listings.md)
 
 ---
 
@@ -468,7 +504,10 @@ The [`system-design`](system-design) folder holds the planning behind the projec
 - [x] Migration from MySQL to PostgreSQL
 - [x] Live deployment (Netlify, Render, Aiven)
 - [x] Automated tests and CI/CD with GitHub Actions
-- [ ] Short-lived access tokens with rotating refresh tokens
+- [x] Protected `main` branch, CI by changed folder, coverage report
+- [x] Short-lived access tokens with rotating refresh tokens and reuse detection
+- [x] "Keep me logged in" and log out of all devices
+- [ ] Frontend tests (Vitest and React Testing Library)
 - [ ] Monitoring with Prometheus and Grafana
 - [ ] Split into microservices
 
