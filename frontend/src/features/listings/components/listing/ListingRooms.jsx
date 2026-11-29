@@ -11,8 +11,7 @@ const LOW_STOCK = 3; // "Only N left tonight" at this number or fewer
 
 // Live numbers for tonight. Optional: if the request fails, the rooms simply show without them.
 export const useRoomsTonight = (listingId) => {
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [result, setResult] = useState({ id: null, data: null });
 
   useEffect(() => {
     if (!listingId) return;
@@ -21,17 +20,16 @@ export const useRoomsTonight = (listingId) => {
     const load = () =>
       getRoomsTonight(listingId)
         .then((d) => {
-          if (!ignore) setData(d);
+          if (!ignore) setResult({ id: listingId, data: d });
         })
         .catch(() => {
-          // keep whatever we already show
-        })
-        .finally(() => {
-          if (!ignore) setLoading(false);
+          // keep what we show; just mark this listing as answered
+          if (!ignore)
+            setResult((r) =>
+              r.id === listingId ? r : { id: listingId, data: null },
+            );
         });
 
-    setData(null);
-    setLoading(true);
     load();
 
     // numbers go stale while a tab sits in the background: refresh when the user comes back
@@ -46,7 +44,11 @@ export const useRoomsTonight = (listingId) => {
     };
   }, [listingId]);
 
-  return { data, loading };
+  const current = result.id === listingId;
+  return {
+    data: current ? result.data : null,
+    loading: Boolean(listingId) && !current,
+  };
 };
 
 const Pill = ({ dot, tone, children }) => (
