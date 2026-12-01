@@ -1,0 +1,19 @@
+# Line endings: Git stores LF; each OS checks out its own default
+* text=auto
+
+# Shell scripts must stay LF, or Linux fails with "/bin/sh^M: bad interpreter"
+/backend/mvnw text eol=lf
+*.sh text eol=lf
+
+# Windows batch files keep CRLF
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+# Binary files: never convert or diff
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.avif binary
+*.ico binary
+*.jar binary
