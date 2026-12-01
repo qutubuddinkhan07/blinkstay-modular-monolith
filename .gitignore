@@ -8,7 +8,6 @@ backend/build/
 backend/out/
 
 # Logs
-backend/*.log
 *.log
 
 # Environment files
@@ -32,7 +31,6 @@ backend/.sts4-cache
 backend/.metadata/
 
 # IntelliJ
-backend/.idea/
 backend/*.iml
 backend/*.ipr
 backend/*.iws
@@ -77,9 +75,6 @@ frontend/yarn-error.log*
 # 🔹 Data and secrets
 # ===============================
 
-# Data dumps (users' emails and password hashes): never commit
-backend/db/*.dump
-
 # Keep example env files (variable names only, no values)
 !.env.example
 !frontend/.env.example
@@ -93,4 +88,26 @@ frontend/coverage/
 .idea
 HELP.md
 
-backend/env.prod.yaml
+# ===============================
+# 🔹 Local-only files (BLINK-26)
+# ===============================
+# Production values file, in any folder
+env.prod.yaml
+# GPG keys
+*.asc
+# Database dumps, in any folder
+*.dump
+# File dumps made for chats
+*-files.txt
+*-debug.txt
+*-run.txt
+blinkstay-*.txt
+# curl cookie jars (claude/blinkstay-curl-auth-checks.md)
+*jar*.txt
+ticked.txt
+unticked.txt
+missing.txt
+before-logout.txt
+# Postman exports
+*.postman_collection.json
+*.postman_environment.json
