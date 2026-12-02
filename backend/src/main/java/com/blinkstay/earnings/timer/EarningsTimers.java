@@ -13,7 +13,7 @@ public class EarningsTimers {
     private final EarningsLedger ledger;
 
     // hourly by default: the property lets you shorten it while testing
-    @Scheduled(fixedDelayString = "${app.earnings.ear-interval-ms:3600000}", initialDelay = 90_000)
+    @Scheduled(fixedDelayString = "${app.earnings.earn-interval-ms:3600000}", initialDelay = 90_000)
     public void markEarned() {
         int n = ledger.markEarned();
         if (n > 0) {
