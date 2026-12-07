@@ -4,11 +4,16 @@ import {
   SiReact,
   SiRedux,
   SiTailwindcss,
+  SiVite,
   SiSpringboot,
-  SiMysql,
+  SiPostgresql,
   SiMapbox,
   SiCloudinary,
+  SiRazorpay,
   SiDocker,
+  SiGithubactions,
+  SiNetlify,
+  SiRender,
 } from "react-icons/si";
 
 // Add a new item here and it shows up automatically.
@@ -16,31 +21,43 @@ import {
 const stack = [
   // Frontend
   { name: "React", role: "Frontend UI", icon: SiReact },
+  { name: "Vite", role: "Build tool", icon: SiVite },
   { name: "Redux Toolkit", role: "State and data fetching", icon: SiRedux },
   { name: "Tailwind CSS", role: "Styling", icon: SiTailwindcss },
   // Backend
   { name: "Spring Boot", role: "Backend API", icon: SiSpringboot },
-  { name: "MySQL", role: "Database", icon: SiMysql },
+  { name: "PostgreSQL", role: "Database", icon: SiPostgresql },
   { name: "Caffeine", role: "Caching", icon: FiCpu },
-  // Services and tooling
+  // Services
+  { name: "Razorpay", role: "Payments (test mode)", icon: SiRazorpay },
   { name: "Mapbox", role: "Maps", icon: SiMapbox },
   { name: "Cloudinary", role: "Image storage", icon: SiCloudinary },
-  { name: "Docker", role: "Containers", icon: SiDocker },
+  // Delivery
+  {
+    name: "GitHub Actions",
+    role: "CI: tests, lint, build",
+    icon: SiGithubactions,
+  },
+  { name: "Docker", role: "Testcontainers in tests", icon: SiDocker },
+  { name: "Netlify", role: "Frontend hosting", icon: SiNetlify },
+  { name: "Render", role: "Backend hosting", icon: SiRender },
 ];
 
 const ABOUT_IMAGE =
   "https://res.cloudinary.com/dps1vvchb/image/upload/v1791226999/image_1_ttkxki.avif"; // optional: a team / hotel photo. Empty = gradient placeholder.
 
 const guests = [
-  "Browse listings with photos, rooms and a map location",
-  "Sign up with email verification and a secure session",
-  "Manage your profile, photo and password in one place",
+  "Browse listings with photos, rooms, reviews and a map location",
+  "Book in a few clicks; rooms are held for 15 minutes while you pay",
+  "Cancel for free until 48 hours before check-in",
+  "Review your stay and keep track of every booking in one place",
 ];
 
 const hosts = [
   "Apply to become a host with your business details",
   "Add rooms and publish or pause your listing whenever you want",
-  "Get clear status and reasons if a listing is ever suspended",
+  "See reservations, a monthly calendar and your earnings",
+  "Reply to guest reviews",
 ];
 
 const primaryBtn =
@@ -73,7 +90,7 @@ export default function About() {
               BlinkStay is a hotel booking platform that connects travellers
               with approved hotel managers. We focus on clear listings, honest
               details and a process that is easy to follow from the first search
-              to the final room choice.
+              to a confirmed booking.
             </p>
             <div className="mt-8 flex flex-wrap gap-4">
               <Link to="/explore" className={primaryBtn}>
